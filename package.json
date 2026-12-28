@@ -1,0 +1,39 @@
+{
+  "name": "caterpro-server",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "seed": "tsx src/scripts/seed.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "cors": "^2.8.6",
+    "helmet": "^9.0.0",
+    "express-rate-limit": "^8.7.6",
+    "mongoose": "^9.13.7",
+    "jose": "^6.3.1",
+    "zod": "^4.6.7",
+    "stripe": "^23.4.0",
+    "better-auth": "^1.7.32",
+    "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "tsx": "^4.23.16",
+    "@types/node": "^26.6.12",
+    "@types/express": "^5.0.6",
+    "@types/cors": "^2.8.19"
+  },
+  "description": "Backend of CaterPro, a catering service management platform where customers book catering packages and pay after the service is completed.",
+  "main": "index.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
