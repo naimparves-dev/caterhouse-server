@@ -1,6 +1,5 @@
 import cors from "cors";
 import express from "express";
-import helmet from "helmet";
 import { connectDB } from "./config/db.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middlewares/error.js";
@@ -18,7 +17,6 @@ import { userRoutes } from "./modules/user/user.routes.js";
 
 const app = express();
 app.set("trust proxy", 1);
-app.use(helmet());
 app.use(cors({ origin: env.clientUrl }));
 
 app.post("/api/payments/webhook", express.raw({ type: "application/json" }), stripeWebhook);

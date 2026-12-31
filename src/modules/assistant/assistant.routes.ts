@@ -15,6 +15,8 @@ Booking: choose a package, send a request with date, location, guests and notes;
 Payment: the full amount is paid online by card through Stripe only after the caterer marks the event Completed. Pending requests can be cancelled by the customer.
 Put the ids of packages you recommend in packageIds.`;
 
+const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+
 const schema = z.object({
   messages: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(1500) }))
@@ -38,11 +40,7 @@ assistantRoutes.post("/", rateLimit({ windowMs: 60_000, limit: 10 }), validate(s
     info: p.additionalInfo,
   }));
 
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.geminiModel}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiKey },
-    signal: AbortSignal.timeout(25_000),
-    body: JSON.stringify({
+  const request = JSON.stringify({
       systemInstruction: { parts: [{ text: `${RULES}\n\nCATALOGUE:\n${JSON.stringify(catalogue)}` }] },
       contents: req.body.messages.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
       generationConfig: {
@@ -53,11 +51,27 @@ assistantRoutes.post("/", rateLimit({ windowMs: 60_000, limit: 10 }), validate(s
           required: ["reply", "packageIds"],
         },
       },
-    }),
-  }).catch(() => null);
+    });
+
+  // If one model is overloaded or slow, try the next one
+  let response: Response | null = null;
+  for (const model of new Set([env.geminiModel, ...FALLBACK_MODELS])) {
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiKey },
+      signal: AbortSignal.timeout(12_000),
+      body: request,
+    }).catch((e) => {
+      console.error(`Gemini ${model} request failed:`, e.cause?.message ?? e.message);
+      return null;
+    });
+    if (response?.ok) break;
+    if (response) console.error(`Gemini ${model} error`, response.status, await response.text().catch(() => ""));
+    // a bad key or bad request will fail on every model
+    if (response && [400, 401, 403].includes(response.status)) break;
+  }
 
   if (!response?.ok) {
-    console.error("Gemini error", response?.status, await response?.text().catch(() => ""));
     throw new AppError(response?.status === 429 ? 429 : 502, "The assistant is busy right now. Please try again shortly.");
   }
 
